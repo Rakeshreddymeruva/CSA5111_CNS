@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MD5 – The Hash Detective</title>
+    <style>
+        /* ── reset & base ── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #0f0e17;
+            color: #fffffe;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: #1a1932;
+            border-radius: 40px;
+            padding: 32px 36px 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 215, 0, 0.08);
+            border: 1px solid #2f2e5a;
+            transition: all 0.2s;
+        }
+
+        /* ── header ── */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #2f2e5a;
+            padding-bottom: 20px;
+        }
+        .header .badge {
+            background: #ff8906;
+            color: #0f0e17;
+            font-weight: 800;
+            font-size: 0.9rem;
+            padding: 4px 16px;
+            border-radius: 40px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .header h1 {
+            font-size: 2.1rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff8906, #f25f4c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        .header h1 span {
+            font-weight: 300;
+            background: none;
+            -webkit-text-fill-color: #a7a9be;
+            color: #a7a9be;
+        }
+        .header .sub {
+            margin-left: auto;
+            color: #a7a9be;
+            font-size: 0.95rem;
+            background: #232146;
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid #3d3b70;
+        }
+
+        /* ── layout ── */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            margin-top: 8px;
+        }
+        @media (max-width: 800px) {
+            .two-col {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+            .container {
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* ── cards ── */
+        .card {
+            background: #232146;
+            border-radius: 24px;
+            padding: 22px 24px 26px;
+            border: 1px solid #3d3b70;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+            transition: border-color 0.2s;
+        }
+        .card:hover {
+            border-color: #5a57a0;
+        }
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fffffe;
+            margin-bottom: 16px;
+            letter-spacing: 0.3px;
+        }
+        .card-title .emoji {
+            font-size: 1.4rem;
+        }
+        .card-title .tag {
+            background: #3d3b70;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 12px;
+            border-radius: 20px;
+            color: #a7a9be;
+            margin-left: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── input ── */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .input-group input {
+            flex: 1;
+            min-width: 180px;
+            padding: 14px 20px;
+            border-radius: 60px;
+            border: 2px solid #3d3b70;
+            background: #0f0e17;
+            color: #fffffe;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.25s;
+        }
+        .input-group input:focus {
+            border-color: #ff8906;
+        }
+        .input-group input::placeholder {
+            color: #5a5790;
+        }
+        .btn {
+            padding: 14px 32px;
+            border-radius: 60px;
+            border: none;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff8906, #e07b05);
+            color: #0f0e17;
+            box-shadow: 0 4px 16px rgba(255, 137, 6, 0.25);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(255, 137, 6, 0.35);
+        }
+        .btn-primary:active {
+            transform: translateY(0px);
+        }
+        .btn-secondary {
+            background: #3d3b70;
+            color: #fffffe;
+        }
+        .btn-secondary:hover {
+            background: #5a57a0;
+        }
+        .btn-sm {
+            padding: 8px 18px;
+            font-size: 0.85rem;
+        }
+
+        /* ── stats grid ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 6px 0 10px;
+        }
+        .stat-item {
+            background: #0f0e17;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid #2f2e5a;
+        }
+        .stat-item .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #a7a9be;
+        }
+        .stat-item .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fffffe;
+            font-family: 'SF Mono', 'Consolas', monospace;
+        }
+        .stat-item .value.highlight {
+            color: #ff8906;
+        }
+        .stat-item .value.accent {
+            color: #f25f4c;
+        }
+
+        /* ── hash display ── */
+        .hash-box {
+            background: #0f0e17;
+            border-radius: 16px;
+            padding: 14px 20px;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+            border: 1px solid #2f2e5a;
+            word-break: break-all;
+            color: #a7a9be;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+            margin-top: 6px;
+        }
+        .hash-box .hash-val {
+            color: #ffd700;
+            font-weight: 500;
+        }
+        .hash-box .hash-old {
+            color: #f25f4c;
+            text-decoration: line-through;
+            opacity: 0.5;
+            margin-right: 12px;
+        }
+        .hash-box .hash-arrow {
+            color: #a7a9be;
+            margin: 0 10px;
+        }
+
+        /* ── padding visualisation ── */
+        .padding-vis {
+            background: #0f0e17;
+            border-radius: 16px;
+            padding: 16px 18px;
+            border: 1px solid #2f2e5a;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            font-size: 0.75rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.6;
+            color: #a7a9be;
+            max-height: 190px;
+            overflow-y: auto;
+            margin-top: 6px;
+        }
+        .padding-vis .bit-1 {
+            color: #ff8906;
+            font-weight: 700;
+        }
+        .padding-vis .bit-0 {
+            color: #5a5790;
+        }
+        .padding-vis .bit-length {
+            color: #4cc9f0;
+            font-weight: 700;
+        }
+        .padding-vis .block-label {
+            color: #f25f4c;
+            font-weight: 700;
+            display: block;
+            margin-top: 6px;
+        }
+
+        .block-count-box {
+            background: #0f0e17;
+            border-radius: 16px;
+            padding: 14px 18px;
+            border: 1px solid #2f2e5a;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .block-count-box .big-num {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #ff8906;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            line-height: 1;
+        }
+        .block-count-box .formula {
+            color: #a7a9be;
+            font-size: 0.9rem;
+            font-family: 'SF Mono', 'Consolas', monospace;
+        }
+
+        /* ── change detector ── */
+        .change-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .change-row input {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 16px;
+            border-radius: 60px;
+            border: 2px solid #3d3b70;
+            background: #0f0e17;
+            color: #fffffe;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.25s;
+        }
+        .change-row input:focus {
+            border-color: #4cc9f0;
+        }
+        .change-row input::placeholder {
+            color: #5a5790;
+        }
+
+        .diff-badge {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .diff-badge.same {
+            background: #2d5a3a;
+            color: #8bc9a0;
+        }
+        .diff-badge.different {
+            background: #5a2d2d;
+            color: #f25f4c;
+        }
+
+        /* ── educational accordion ── */
+        .edu-section {
+            margin-top: 28px;
+            border-top: 2px solid #2f2e5a;
+            padding-top: 22px;
+        }
+        .edu-toggle {
+            background: none;
+            border: none;
+            color: #a7a9be;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            width: 100%;
+            text-align: left;
+            transition: color 0.2s;
+        }
+        .edu-toggle:hover {
+            color: #fffffe;
+        }
+        .edu-toggle .arrow {
+            transition: transform 0.3s;
+            display: inline-block;
+        }
+        .edu-toggle .arrow.open {
+            transform: rotate(90deg);
+        }
+        .edu-content {
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.4s ease, padding 0.3s ease;
+            padding: 0 4px;
+            color: #a7a9be;
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+        .edu-content.open {
+            max-height: 800px;
+            padding-top: 16px;
+        }
+        .edu-content code {
+            background: #0f0e17;
+            padding: 2px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #ffd700;
+            border: 1px solid #2f2e5a;
+        }
+        .edu-content .highlight-box {
+            background: #0f0e17;
+            border-left: 4px solid #ff8906;
+            padding: 12px 18px;
+            border-radius: 0 12px 12px 0;
+            margin: 10px 0;
+        }
+
+        /* ── misc ── */
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-12 {
+            margin-top: 12px;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .text-muted {
+            color: #5a5790;
+            font-size: 0.85rem;
+        }
+        .text-center {
+            text-align: center;
+        }
+
+        /* scrollbar */
+        .padding-vis::-webkit-scrollbar,
+        .hash-box::-webkit-scrollbar {
+            height: 4px;
+            width: 4px;
+        }
+        .padding-vis::-webkit-scrollbar-track,
+        .hash-box::-webkit-scrollbar-track {
+            background: #0f0e17;
+        }
+        .padding-vis::-webkit-scrollbar-thumb,
+        .hash-box::-webkit-scrollbar-thumb {
+            background: #3d3b70;
+            border-radius: 10px;
+        }
+
+        /* examples */
+        .example-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .example-chip {
+            background: #2f2e5a;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #a7a9be;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .example-chip:hover {
+            background: #3d3b70;
+            color: #fffffe;
+            border-color: #ff8906;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="app">
+
+        <!-- Header -->
+        <div class="header">
+            <div class="badge">🔍 Case File</div>
+            <h1>MD5 <span>– The Hash Detective</span></h1>
+            <div class="sub">⚡ message integrity</div>
+        </div>
+
+        <!-- Main Input -->
+        <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">
+                <span class="emoji">📨</span> Message to Investigate
+                <span class="tag">input</span>
+            </div>
+            <div class="input-group">
+                <input type="text" id="messageInput" placeholder='Type a message, e.g. "hello"' value="hello" />
+                <button class="btn btn-primary" id="investigateBtn">🔎 Investigate</button>
+            </div>
+            <div class="example-chips">
+                <span class="text-muted" style="font-size:0.8rem;padding-right:4px;">Quick cases:</span>
+                <span class="example-chip" data-msg="hello">hello</span>
+                <span class="example-chip" data-msg="MD5">MD5</span>
+                <span class="example-chip" data-msg="The quick brown fox jumps over the lazy dog">fox</span>
+                <span class="example-chip" data-msg="abc">abc</span>
+                <span class="example-chip" data-msg="message integrity">integrity</span>
+                <span class="example-chip" data-msg="1234567890123456789012345678901234567890123456789012345678901234">64 chars</span>
+            </div>
+        </div>
+
+        <!-- Two columns -->
+        <div class="two-col">
+
+            <!-- LEFT: Analysis + Padding -->
+            <div>
+                <!-- Stats -->
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-title">
+                        <span class="emoji">📊</span> Message Analysis
+                        <span class="tag">length &amp; blocks</span>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="label">Characters</div>
+                            <div class="value" id="charCount">5</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="label">Bytes</div>
+                            <div class="value" id="byteCount">5</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="label">Bits</div>
+                            <div class="value" id="bitCount">40</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="label">512‑bit Blocks</div>
+                            <div class="value highlight" id="blockCount">1</div>
+                        </div>
+                    </div>
+                    <div class="block-count-box">
+                        <span class="big-num" id="blockBig">1</span>
+                        <span class="formula" id="blockFormula">block(s) of 512 bits</span>
+                        <span style="margin-left:auto;color:#5a5790;font-size:0.8rem;" id="blockDetail">(padded total: 512 bits)</span>
+                    </div>
+                </div>
+
+                <!-- Padding visualisation -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="emoji">🧩</span> Padding Process
+                        <span class="tag">512‑bit blocks</span>
+                    </div>
+                    <div class="padding-vis" id="paddingVis">
+                        <span style="color:#5a5790;">— press Investigate to see padding —</span>
+                    </div>
+                    <div style="margin-top:12px;font-size:0.8rem;color:#5a5790;display:flex;gap:16px;flex-wrap:wrap;">
+                        <span><span style="color:#ff8906;">●</span> '1' bit</span>
+                        <span><span style="color:#5a5790;">●</span> padding zeros</span>
+                        <span><span style="color:#4cc9f0;">●</span> length (64 bits)</span>
+                        <span><span style="color:#f25f4c;">▸</span> block boundary</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Hash + Change Detector -->
+            <div>
+                <!-- MD5 Hash -->
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-title">
+                        <span class="emoji">🔐</span> MD5 Digest
+                        <span class="tag">fingerprint</span>
+                    </div>
+                    <div class="hash-box" id="hashDisplay">
+                        <span style="color:#5a5790;">—</span>
+                    </div>
+                    <div style="margin-top:10px;font-size:0.75rem;color:#5a5790;display:flex;gap:12px;flex-wrap:wrap;">
+                        <span>128‑bit (32 hex chars)</span>
+                        <span>•</span>
+                        <span id="hashTime" style="color:#a7a9be;">ready</span>
+                    </div>
+                </div>
+
+                <!-- Change Detector -->
+                <div class="card">
+                    <div class="card-title">
+                        <span class="emoji">🔄</span> Change Detector
+                        <span class="tag">one‑character test</span>
+                    </div>
+                    <div style="font-size:0.85rem;color:#a7a9be;margin-bottom:12px;">
+                        Change one character and see the hash transform completely.
+                    </div>
+                    <div class="change-row">
+                        <input type="text" id="changeInput" placeholder="modified message" value="h3llo" />
+                        <button class="btn btn-secondary btn-sm" id="compareBtn">🔍 Compare</button>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+                            <span style="font-size:0.85rem;color:#a7a9be;">Original:</span>
+                            <span style="font-family:monospace;font-size:0.85rem;color:#ffd700;" id="origHashShort">—</span>
+                            <span style="color:#5a5790;">→</span>
+                            <span style="font-size:0.85rem;color:#a7a9be;">Modified:</span>
+                            <span style="font-family:monospace;font-size:0.85rem;color:#4cc9f0;" id="modHashShort">—</span>
+                            <span class="diff-badge" id="diffBadge">—</span>
+                        </div>
+                        <div style="margin-top:8px;font-size:0.8rem;color:#5a5790;" id="diffDetail">Change a character to see the avalanche effect.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Educational section -->
+        <div class="edu-section">
+            <button class="edu-toggle" id="eduToggle">
+                <span class="arrow" id="eduArrow">▶</span>
+                📚 How MD5 Works – Detective's Handbook
+            </button>
+            <div class="edu-content" id="eduContent">
+                <div class="highlight-box">
+                    <strong>🔍 MD5 (Message Digest Algorithm 5)</strong> produces a 128‑bit hash from any message.
+                    It is widely used for integrity checks, but <strong>collision vulnerabilities</strong> mean it's
+                    no longer secure for cryptography.
+                </div>
+                <p><strong>📏 Message Length &amp; Padding</strong></p>
+                <p>
+                    MD5 processes messages in <strong>512‑bit blocks</strong>. The message is padded so its length
+                    in bits ≡ 448 (mod 512). The padding is:
+                </p>
+                <ul style="padding-left:24px;margin:8px 0;">
+                    <li>A single <code>1</code> bit, followed by</li>
+                    <li>enough <code>0</code> bits to reach 448 bits, then</li>
+                    <li>the <strong>original message length</strong> as a 64‑bit integer.</li>
+                </ul>
+                <p>
+                    <code>blocks = ceil((message_bits + 1 + 64) / 512)</code>
+                    &nbsp;— each block is then processed through 4 rounds of compression.
+                </p>
+                <p><strong>💥 The Avalanche Effect</strong></p>
+                <p>
+                    Changing <strong>one character</strong> flips about half the bits in the hash.
+                    This makes MD5 excellent for detecting accidental changes, but also means
+                    two similar messages produce completely different digests.
+                </p>
+                <div style="background:#0f0e17;border-radius:12px;padding:12px 16px;margin:10px 0;border:1px solid #2f2e5a;">
+                    <span style="color:#a7a9be;">💡 <strong>Try this:</strong> Type "hello" then "h3llo" — see how the hash changes entirely!</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        //  MD5 IMPLEMENTATION (RFC 1321)
+        // ============================================================
+        function md5(message) {
+            // Convert message to UTF-8 bytes
+            function utf8Encode(str) {
+                const bytes = [];
+                for (let i = 0; i < str.length; i++) {
+                    let c = str.charCodeAt(i);
+                    if (c < 0x80) bytes.push(c);
+                    else if (c < 0x800) {
+                        bytes.push(0xc0 | (c >> 6));
+                        bytes.push(0x80 | (c & 0x3f));
+                    } else if (c < 0x10000) {
+                        bytes.push(0xe0 | (c >> 12));
+                        bytes.push(0x80 | ((c >> 6) & 0x3f));
+                        bytes.push(0x80 | (c & 0x3f));
+                    } else {
+                        bytes.push(0xf0 | (c >> 18));
+                        bytes.push(0x80 | ((c >> 12) & 0x3f));
+                        bytes.push(0x80 | ((c >> 6) & 0x3f));
+                        bytes.push(0x80 | (c & 0x3f));
+                    }
+                }
+                return bytes;
+            }
+
+            const msgBytes = utf8Encode(message);
+            const bitLen = msgBytes.length * 8;
+
+            // Padding: append '1' bit, then zeros, then 64-bit length
+            const padded = msgBytes.slice();
+            padded.push(0x80);
+            while ((padded.length * 8) % 512 !== 448) {
+                padded.push(0x00);
+            }
+            // length as 64-bit little-endian
+            const lenLow = bitLen >>> 0;
+            const lenHigh = Math.floor(bitLen / 0x100000000) >>> 0;
+            for (let i = 0; i < 4; i++) {
+                padded.push((lenLow >>> (i * 8)) & 0xff);
+            }
+            for (let i = 0; i < 4; i++) {
+                padded.push((lenHigh >>> (i * 8)) & 0xff);
+            }
+
+            // MD5 constants
+            const K = new Uint32Array([
+                0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+                0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+                0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+                0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+                0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+                0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+                0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+                0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+                0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+                0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+                0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+                0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+                0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+                0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+                0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+                0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+            ]);
+
+            const S = new Uint8Array([
+                7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+                5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+                4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+                6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+            ]);
+
+            // Initial hash values
+            let a0 = 0x67452301,
+                b0 = 0xefcdab89,
+                c0 = 0x98badcfe,
+                d0 = 0x10325476;
+
+            // Process each 512-bit block
+            for (let offset = 0; offset < padded.length; offset += 64) {
+                const block = new Uint32Array(16);
+                for (let i = 0; i < 16; i++) {
+                    block[i] =
+                        (padded[offset + i * 4] | (padded[offset + i * 4 + 1] << 8) |
+                            (padded[offset + i * 4 + 2] << 16) | (padded[offset + i * 4 + 3] << 24)) >>> 0;
+                }
+
+                let a = a0,
+                    b = b0,
+                    c = c0,
+                    d = d0;
+
+                for (let i = 0; i < 64; i++) {
+                    let f, g;
+                    if (i < 16) {
+                        f = (b & c) | (~b & d);
+                        g = i;
+                    } else if (i < 32) {
+                        f = (d & b) | (~d & c);
+                        g = (5 * i + 1) % 16;
+                    } else if (i < 48) {
+                        f = b ^ c ^ d;
+                        g = (3 * i + 5) % 16;
+                    } else {
+                        f = c ^ (b | ~d);
+                        g = (7 * i) % 16;
+                    }
+                    f = (f + a + K[i] + block[g]) >>> 0;
+                    a = d;
+                    d = c;
+                    c = b;
+                    b = (b + ((f << S[i]) | (f >>> (32 - S[i])))) >>> 0;
+                }
+
+                a0 = (a0 + a) >>> 0;
+                b0 = (b0 + b) >>> 0;
+                c0 = (c0 + c) >>> 0;
+                d0 = (d0 + d) >>> 0;
+            }
+
+            // Format as hex
+            function toHex(n) {
+                return ('00000000' + n.toString(16)).slice(-8);
+            }
+            return (toHex(a0) + toHex(b0) + toHex(c0) + toHex(d0)).toLowerCase();
+        }
+
+        // ============================================================
+        //  PADDING VISUALISATION
+        // ============================================================
+        function getPaddingBits(message) {
+            const bytes = [];
+            for (let i = 0; i < message.length; i++) {
+                let c = message.charCodeAt(i);
+                if (c < 0x80) bytes.push(c);
+                else if (c < 0x800) {
+                    bytes.push(0xc0 | (c >> 6));
+                    bytes.push(0x80 | (c & 0x3f));
+                } else if (c < 0x10000) {
+                    bytes.push(0xe0 | (c >> 12));
+                    bytes.push(0x80 | ((c >> 6) & 0x3f));
+                    bytes.push(0x80 | (c & 0x3f));
+                } else {
+                    bytes.push(0xf0 | (c >> 18));
+                    bytes.push(0x80 | ((c >> 12) & 0x3f));
+                    bytes.push(0x80 | ((c >> 6) & 0x3f));
+                    bytes.push(0x80 | (c & 0x3f));
+                }
+            }
+            const bitLen = bytes.length * 8;
+            const padded = bytes.slice();
+            padded.push(0x80);
+            while ((padded.length * 8) % 512 !== 448) {
+                padded.push(0x00);
+            }
+            const lenLow = bitLen >>> 0;
+            const lenHigh = Math.floor(bitLen / 0x100000000) >>> 0;
+            for (let i = 0; i < 4; i++) padded.push((lenLow >>> (i * 8)) & 0xff);
+            for (let i = 0; i < 4; i++) padded.push((lenHigh >>> (i * 8)) & 0xff);
+
+            // Build visual: show bits with markers
+            let result = [];
+            const totalBits = padded.length * 8;
+            const blocks = Math.ceil(totalBits / 512);
+            let bitIndex = 0;
+
+            // Show original message bits
+            let msgBits = '';
+            for (let i = 0; i < bytes.length; i++) {
+                for (let b = 7; b >= 0; b--) {
+                    msgBits += ((bytes[i] >> b) & 1) ? '1' : '0';
+                }
+            }
+            if (msgBits.length > 0) {
+                result.push('📩 message bits (' + msgBits.length + ' bits)');
+                result.push(msgBits);
+                result.push('');
+            }
+
+            // Show padding
+            let padBits = '';
+            let inPadding = false;
+            let padStart = bytes.length;
+            for (let i = padStart; i < padded.length; i++) {
+                for (let b = 7; b >= 0; b--) {
+                    let bit = (padded[i] >> b) & 1;
+                    if (i === padStart && b === 7) {
+                        padBits += '<span class="bit-1">1</span>';
+                        inPadding = true;
+                    } else if (inPadding) {
+                        if (i >= padded.length - 8) {
+                            // length field
+                            padBits += '<span class="bit-length">' + bit + '</span>';
+                        } else {
+                            padBits += '<span class="bit-0">' + bit + '</span>';
+                        }
+                    }
+                }
+                // block boundary markers
+                if ((i + 1) * 8 % 512 === 0 && i + 1 < padded.length) {
+                    padBits += ' <span style="color:#f25f4c;font-weight:700;">▸ block</span> ';
+                }
+            }
+
+            if (padBits.length > 0) {
+                result.push('🧩 padding + length (64‑bit)');
+                result.push(padBits);
+            }
+
+            // Block summary
+            result.push('');
+            result.push('📦 ' + blocks + ' block(s) × 512 bits = ' + (blocks * 512) + ' bits total');
+            result.push('📐 original: ' + bitLen + ' bits  +  padding: ' + (padded.length * 8 - bitLen) + ' bits');
+
+            return {
+                html: result.join('<br>'),
+                blocks: blocks,
+                totalBits: padded.length * 8,
+                paddedBytes: padded,
+                originalBits: bitLen,
+                paddingBits: padded.length * 8 - bitLen
+            };
+        }
+
+        // ============================================================
+        //  UI LOGIC
+        // ============================================================
+        const messageInput = document.getElementById('messageInput');
+        const investigateBtn = document.getElementById('investigateBtn');
+        const charCount = document.getElementById('charCount');
+        const byteCount = document.getElementById('byteCount');
+        const bitCount = document.getElementById('bitCount');
+        const blockCount = document.getElementById('blockCount');
+        const blockBig = document.getElementById('blockBig');
+        const blockFormula = document.getElementById('blockFormula');
+        const blockDetail = document.getElementById('blockDetail');
+        const paddingVis = document.getElementById('paddingVis');
+        const hashDisplay = document.getElementById('hashDisplay');
+        const hashTime = document.getElementById('hashTime');
+
+        // Change detector
+        const changeInput = document.getElementById('changeInput');
+        const compareBtn = document.getElementById('compareBtn');
+        const origHashShort = document.getElementById('origHashShort');
+        const modHashShort = document.getElementById('modHashShort');
+        const diffBadge = document.getElementById('diffBadge');
+        const diffDetail = document.getElementById('diffDetail');
+
+        // Education
+        const eduToggle = document.getElementById('eduToggle');
+        const eduContent = document.getElementById('eduContent');
+        const eduArrow = document.getElementById('eduArrow');
+        let eduOpen = false;
+
+        // Examples
+        document.querySelectorAll('.example-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                messageInput.value = chip.dataset.msg;
+                investigate();
+            });
+        });
+
+        // ── Core investigate ──
+        function investigate() {
+            const msg = messageInput.value || '';
+            const start = performance.now();
+
+            // Stats
+            const charLen = msg.length;
+            const utf8Bytes = [];
+            for (let i = 0; i < msg.length; i++) {
+                let c = msg.charCodeAt(i);
+                if (c < 0x80) utf8Bytes.push(c);
+                else if (c < 0x800) { utf8Bytes.push(0xc0 | (c >> 6));
+                    utf8Bytes.push(0x80 | (c & 0x3f)); } else if (c < 0x10000) { utf8Bytes.push(0xe0 | (c >> 12));
+                    utf8Bytes.push(0x80 | ((c >> 6) & 0x3f));
+                    utf8Bytes.push(0x80 | (c & 0x3f)); } else { utf8Bytes.push(0xf0 | (c >> 18));
+                    utf8Bytes.push(0x80 | ((c >> 12) & 0x3f));
+                    utf8Bytes.push(0x80 | ((c >> 6) & 0x3f));
+                    utf8Bytes.push(0x80 | (c & 0x3f)); }
+            }
+            const byteLen = utf8Bytes.length;
+            const bitLen = byteLen * 8;
+
+            charCount.textContent = charLen;
+            byteCount.textContent = byteLen;
+            bitCount.textContent = bitLen;
+
+            // Padding
+            const padInfo = getPaddingBits(msg);
+            const blocks = padInfo.blocks;
+            blockCount.textContent = blocks;
+            blockBig.textContent = blocks;
+            const blockWord = blocks === 1 ? 'block' : 'blocks';
+            blockFormula.textContent = blockWord + ' of 512 bits';
+            blockDetail.textContent = '(padded total: ' + padInfo.totalBits + ' bits)';
+
+            // Visual
+            paddingVis.innerHTML = padInfo.html;
+
+            // Hash
+            const hash = md5(msg);
+            const end = performance.now();
+            hashDisplay.innerHTML = '<span class="hash-val">' + hash + '</span>';
+            hashTime.textContent = '⏱ ' + (end - start).toFixed(1) + ' ms';
+
+            // Update change detector with current hash
+            origHashShort.textContent = hash.slice(0, 16) + '…';
+            // Auto-compare if change input has content
+            if (changeInput.value.trim() !== '') {
+                compareChange();
+            } else {
+                modHashShort.textContent = '—';
+                diffBadge.textContent = '—';
+                diffBadge.className = 'diff-badge';
+                diffDetail.textContent = 'Enter a modified message above.';
+            }
+
+            // Store for later
+            window._lastHash = hash;
+            window._lastMsg = msg;
+        }
+
+        // ── Compare change ──
+        function compareChange() {
+            const modMsg = changeInput.value.trim();
+            if (!modMsg) {
+                modHashShort.textContent = '—';
+                diffBadge.textContent = '—';
+                diffBadge.className = 'diff-badge';
+                diffDetail.textContent = 'Enter a modified message.';
+                return;
+            }
+            const origMsg = window._lastMsg || messageInput.value || '';
+            const origHash = md5(origMsg);
+            const modHash = md5(modMsg);
+
+            origHashShort.textContent = origHash.slice(0, 16) + '…';
+            modHashShort.textContent = modHash.slice(0, 16) + '…';
+
+            const same = origHash === modHash;
+            if (same) {
+                diffBadge.textContent = '✅ IDENTICAL';
+                diffBadge.className = 'diff-badge same';
+                diffDetail.textContent = 'The hashes match! (messages are identical or collision)';
+            } else {
+                // count differing bits
+                let diffBits = 0;
+                for (let i = 0; i < Math.min(origHash.length, modHash.length); i++) {
+                    if (origHash[i] !== modHash[i]) diffBits++;
+                }
+                const total = Math.min(origHash.length, modHash.length) * 4;
+                const pct = Math.round((diffBits / total) * 100);
+                diffBadge.textContent = '💥 DIFFERENT (' + pct + '% bits flipped)';
+                diffBadge.className = 'diff-badge different';
+                diffDetail.textContent = 'A single character change caused ' + diffBits + ' hex nibbles to differ (' + pct +
+                    '% of the hash). That\'s the avalanche effect!';
+            }
+        }
+
+        // ── Event binding ──
+        investigateBtn.addEventListener('click', investigate);
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') investigate();
+        });
+        compareBtn.addEventListener('click', compareChange);
+        changeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') compareChange();
+        });
+
+        // Education toggle
+        eduToggle.addEventListener('click', () => {
+            eduOpen = !eduOpen;
+            eduContent.classList.toggle('open', eduOpen);
+            eduArrow.classList.toggle('open', eduOpen);
+        });
+
+        // ── Init ──
+        investigate();
+
+        // Auto-compare on change input
+        changeInput.addEventListener('input', () => {
+            if (changeInput.value.trim() !== '' && window._lastHash) {
+                compareChange();
+            }
+        });
+
+        console.log('🔍 MD5 – The Hash Detective loaded.');
+        console.log('💡 Try changing one character in the message to see the avalanche effect!');
+    </script>
+
+</body>
+</html>
